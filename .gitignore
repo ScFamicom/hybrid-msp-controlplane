@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Test / tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Runtime data planes & local control-plane DB (never commit data)
+data/
+*.db
+*.db-wal
+*.db-shm
+control_plane.db
+archive/
+
+# Build artifacts
+dist/
+build/

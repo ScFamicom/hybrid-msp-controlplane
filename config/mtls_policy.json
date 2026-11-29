@@ -1,0 +1,26 @@
+{
+  "policy": "Mutual-TLS client certificate policy for Data Plane <-> Control Plane communication. Pull-only: the Data Plane initiates all connections; ZERO inbound ports are opened on the client firewall.",
+  "zero_inbound_port": true,
+  "direction": "pull-only (data plane -> control plane, outbound TLS/mTLS)",
+  "certificate_authority": "private per-deployment CA; Control Plane trusts only certificates issued by the deployment CA",
+  "tenant_binding": {
+    "fingerprint_algo": "SHA-256 over the DER-encoded client certificate",
+    "header": "X-Client-Cert-Fingerprint",
+    "rule": "one unique fingerprint per tenant; the Control Plane rejects any call without a registered fingerprint (HTTP 401) or with a fingerprint bound to another tenant (HTTP 403)"
+  },
+  "rotation": {
+    "client_cert_lifetime_days": 365,
+    "rotation_window_days": 30,
+    "emergency_revocation": "fingerprint removed from tenants.cert_fingerprint -> immediate 403 on next pull"
+  },
+  "tls": {
+    "min_version": "TLS 1.3",
+    "cipher_suites": "AEAD only (AES-256-GCM, ChaCha20-Poly1305)",
+    "session_resumption": "allowed with rotating tickets"
+  },
+  "update_integrity": {
+    "artifact_hash": "SHA-256 of the Docker image layer blob",
+    "manifest_signature": "HMAC-SHA256 over image|version|sha256 with the Control Plane signing key",
+    "rule": "recompute SHA-256 locally and verify the manifest signature BEFORE applying any update; reject tampered/unsigned images with a traced alert"
+  }
+}

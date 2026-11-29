@@ -1,0 +1,43 @@
+# hybrid-msp-controlplane — local deployment topology.
+#
+# Network isolation contract:
+#   * controlplane is the ONLY service with a published (inbound) port;
+#   * dataplane has NO "ports:" section at all — zero inbound port, pull-only
+#     outbound calls toward the control plane (simulated mTLS + SHA-256).
+services:
+  controlplane:
+    build:
+      context: .
+      dockerfile: Dockerfile.controlplane
+    ports:
+      - "8000:8000"                      # inbound allowed: this is the cloud control plane
+    environment:
+      CONTROL_PLANE_SIGNING_KEY: ${CONTROL_PLANE_SIGNING_KEY:-dev-only-synthetic-key}
+      CONTROL_PLANE_DB_PATH: /data/control_plane.db
+    volumes:
+      - controlplane-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  dataplane:
+    build:
+      context: .
+      dockerfile: Dockerfile.dataplane
+    depends_on:
+      controlplane:
+        condition: service_healthy
+    # >>> NO "ports:" mapping: the data plane exposes ZERO inbound port. <<<
+    environment:
+      CONTROL_PLANE_URL: http://controlplane:8000
+      TENANT_ID: ${TENANT_ID:-tenant-demo}
+      CLIENT_CERT_FINGERPRINT: ${CLIENT_CERT_FINGERPRINT:-}
+    volumes:
+      - dataplane-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  controlplane-data:
+  dataplane-data:

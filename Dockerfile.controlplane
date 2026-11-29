@@ -1,0 +1,24 @@
+# Control Plane — cloud multi-tenant metadata service (FastAPI).
+# Contains ZERO client business data by design (Cloud Act immunity).
+FROM python:3.14-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY control_plane ./control_plane
+COPY sql ./sql
+COPY config ./config
+
+# Production deployments should point DATABASE_URL at PostgreSQL and apply
+# sql/control_plane_postgres_schema.sql; local/dev defaults to SQLite (WAL).
+ENV CONTROL_PLANE_DB_PATH=/data/control_plane.db
+
+# The Control Plane is the ONLY component allowed to expose an inbound port.
+EXPOSE 8000
+
+CMD ["uvicorn", "control_plane.app:app", "--host", "0.0.0.0", "--port", "8000"]

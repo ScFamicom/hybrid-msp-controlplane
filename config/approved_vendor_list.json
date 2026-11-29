@@ -1,0 +1,44 @@
+{
+  "policy": "Approved Tier-1 hardware reference for on-premise Data Plane appliances (24/7 availability target). Hardware is financed separately via client leasing; the software editor carries zero hardware capex.",
+  "last_reviewed": "2025-11-29",
+  "vendors": [
+    {
+      "vendor": "Dell",
+      "approved_lines": ["Precision 3660/3680 Tower", "PowerEdge R660/R760"],
+      "requirements": {
+        "psu": "80 Plus Gold or Platinum, oversized by >= 30% vs. measured load",
+        "gpu": "NVIDIA 16-24 GB VRAM (e.g. RTX 4000 Ada 20GB, RTX 6000 Ada 48GB derated to 24GB usable policy)",
+        "ram": "ECC UDIMM on QVL (vendor qualified list), >= 64 GB",
+        "storage": "RAID-1 NVMe SSD, hot-spare",
+        "network": "dual 1GbE/10GbE NIC, outbound-only firewall profile"
+      }
+    },
+    {
+      "vendor": "HP",
+      "approved_lines": ["Z2 Tower G9", "Z4/Z6 G5", "ProLiant DL380 Gen11"],
+      "requirements": {
+        "psu": "80 Plus Gold/Platinum, oversized by >= 30%",
+        "gpu": "NVIDIA 16-24 GB VRAM",
+        "ram": "ECC on QVL, >= 64 GB",
+        "storage": "RAID-1 NVMe SSD",
+        "network": "dual NIC, outbound-only firewall profile"
+      }
+    },
+    {
+      "vendor": "Lenovo",
+      "approved_lines": ["ThinkStation P5/P7/P8", "ThinkSystem SR650 V3"],
+      "requirements": {
+        "psu": "80 Plus Gold/Platinum, oversized by >= 30%",
+        "gpu": "NVIDIA 16-24 GB VRAM",
+        "ram": "ECC on QVL, >= 64 GB",
+        "storage": "RAID-1 NVMe SSD",
+        "network": "dual NIC, outbound-only firewall profile"
+      }
+    }
+  ],
+  "operational_rules": {
+    "availability_target": "24/7 via client-separated hardware leasing",
+    "leasing": "hardware leasing is contracted directly between the MSP/leasing company and the end client; the software publisher never advances hardware cash",
+    "firmware": "BIOS/UEFI and BMC firmware kept current; signed firmware only"
+  }
+}

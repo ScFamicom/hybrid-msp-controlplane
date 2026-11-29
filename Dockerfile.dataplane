@@ -1,0 +1,24 @@
+# Data Plane — on-premise appliance at the SME. Owns 100% of business data.
+# ZERO INBOUND PORT: this image deliberately has NO EXPOSE directive and the
+# agent only performs outbound pull-only calls (simulated mTLS) to the
+# Control Plane, with mandatory SHA-256 + HMAC-SHA256 verification before
+# applying any update.
+FROM python:3.14-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+COPY control_plane ./control_plane
+COPY data_plane ./data_plane
+COPY config ./config
+
+ENV CONTROL_PLANE_URL=http://controlplane:8000 \
+    DATA_PLANE_DIR=/app/data
+
+# No EXPOSE on purpose. Run the nightly pull-only agent (03:00, outbound only).
+CMD ["python", "-m", "data_plane.pull_agent"]
