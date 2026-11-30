@@ -21,3 +21,16 @@ archive/
 # Build artifacts
 dist/
 build/
+
+# Secrets / credentials — NEVER commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+
+# Measured proof referenced by the READMEs — explicitly TRACKED (avoids a 404 on GitHub)
+!benchmarks/CONCURRENCY_RESULTS.md

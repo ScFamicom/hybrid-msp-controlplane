@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import hmac
 import logging
 import os
 import time
@@ -22,8 +21,11 @@ from datetime import datetime, timedelta
 from typing import Optional
 
 import httpx
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives import hmac as crypto_hmac
+from cryptography.hazmat.primitives.constant_time import bytes_eq
 
-from control_plane.database import DEFAULT_SIGNING_KEY, sign_manifest
+from control_plane.database import DEFAULT_SIGNING_KEY
 
 log = logging.getLogger("pull_agent")
 
@@ -39,22 +41,29 @@ def compute_sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def _hmac_sha256_hex(key: str, message: str) -> str:
+    """HMAC-SHA256 via the `cryptography` library (constant-time capable)."""
+    mac = crypto_hmac.HMAC(key.encode("utf-8"), hashes.SHA256())
+    mac.update(message.encode("utf-8"))
+    return mac.finalize().hex()
+
+
 def verify_release(manifest: dict, artifact: bytes, key: Optional[str] = None) -> bool:
-    """Recompute SHA-256 of *artifact* and verify the manifest HMAC signature.
+    """Recompute SHA-256 of *artifact* and verify the manifest HMAC-SHA256
+    signature (via `cryptography`, constant-time comparison).
 
     Returns True only if BOTH checks pass; raises TamperedImageError otherwise.
     """
     key = key or os.environ.get("CONTROL_PLANE_SIGNING_KEY", DEFAULT_SIGNING_KEY)
     digest = compute_sha256(artifact)
-    if not hmac.compare_digest(digest, manifest.get("sha256", "")):
+    if not bytes_eq(digest.encode("utf-8"), str(manifest.get("sha256", "")).encode("utf-8")):
         raise TamperedImageError(
             f"SHA-256 mismatch for {manifest.get('image')}:{manifest.get('version')} "
             f"(expected {manifest.get('sha256')}, computed {digest}) — image corrupted or tampered, REJECTED"
         )
-    expected_sig = sign_manifest(manifest["image"], manifest["version"], manifest["sha256"])
-    # verify signature against the advertised key, constant-time
-    provided_sig = manifest.get("signature", "")
-    if not hmac.compare_digest(expected_sig, provided_sig):
+    expected_sig = _hmac_sha256_hex(key, f"{manifest['image']}|{manifest['version']}|{manifest['sha256']}")
+    provided_sig = str(manifest.get("signature", ""))
+    if not bytes_eq(expected_sig.encode("utf-8"), provided_sig.encode("utf-8")):
         raise TamperedImageError(
             f"HMAC-SHA256 signature invalid for {manifest.get('image')}:{manifest.get('version')} — REJECTED"
         )
